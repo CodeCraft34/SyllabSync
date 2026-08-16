@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyllabSync - Student Performance Tracker</title>
+
+  <!-- Google Fonts & Chart.js CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #334155;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-primary: #6366f1;
+      --accent-hover: #4f46e5;
+      --status-red: #ef4444;
+      --status-orange: #f97316;
+      --status-yellow: #eab308;
+      --status-green: #22c55e;
+      --radius: 16px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 80px; /* Space for footer nav */
+    }
+
+    /* Screen Management */
+    .screen {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s ease-in-out;
+      padding: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: block;
+      opacity: 1;
+    }
+
+    /* Common Card Styling */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Onboarding Screen */
+    #screen-onboarding {
+      max-width: 480px;
+      margin: 4rem auto;
+      text-align: center;
+    }
+
+    .logo-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn {
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--status-red);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: var(--status-red);
+      color: #fff;
+    }
+
+    /* Class Cards Selection */
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .class-option {
+      padding: 0.75rem;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: var(--transition);
+      background: var(--bg-main);
+    }
+
+    .class-option.selected {
+      border-color: var(--accent-primary);
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+
+    /* Status Badges */
+    .badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+
+    .badge-red { background: rgba(239, 68, 68, 0.2); color: var(--status-red); border: 1px solid var(--status-red); }
+    .badge-orange { background: rgba(249, 115, 22, 0.2); color: var(--status-orange); border: 1px solid var(--status-orange); }
+    .badge-yellow { background: rgba(234, 179, 8, 0.2); color: var(--status-yellow); border: 1px solid var(--status-yellow); }
+    .badge-green { background: rgba(34, 197, 94, 0.2); color: var(--status-green); border: 1px solid var(--status-green); }
+
+    /* Dashboard Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* Self Note Styling */
+    .note-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .style-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-icon {
+      padding: 0.4rem 0.8rem;
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #goal-display {
+      padding: 1rem;
+      border-radius: 10px;
+      background: var(--bg-main);
+      border-left: 4px solid var(--accent-primary);
+      min-height: 60px;
+    }
+
+    /* Subjects Tab */
+    .subject-category {
+      margin-top: 1.5rem;
+    }
+
+    .category-title {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-primary);
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 0.4rem;
+    }
+
+    .subject-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border-color);
+    }
+
+    .chapter-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+
+    .chapter-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg-main);
+      padding: 0.4rem 0.8rem;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      font-size: 0.875rem;
+    }
+
+    .chapter-chip input {
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    .btn-del-chip {
+      background: none;
+      border: none;
+      color: var(--status-red);
+      margin-left: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .btn-del-chip:hover {
+      color: #ff6b6b;
+    }
+
+    /* Test List & Modal Form */
+    .test-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .test-table th, .test-table td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Footer Navigation */
+    .nav-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      padding: 0.75rem 0;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.75rem;
+      cursor: pointer;
+      gap: 0.25rem;
+      transition: var(--transition);
+      width: 25%;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+
+    .nav-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    /* Insights Section */
+    .chart-container {
+      position: relative;
+      min-height: 260px;
+      width: 100%;
+    }
+
+    .cgpa-box {
+      font-size: 2.5rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 1.5rem;
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+    }
+
+    /* Media/Leaderboard Tab */
+    .student-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      background: var(--bg-main);
+      border-radius: 10px;
+      margin-bottom: 0.75rem;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .student-item:hover {
+      border-color: var(--accent-primary);
+    }
+
+    /* Device Sync Action Bar */
+    .sync-bar {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .screen {
+        padding: 1rem;
+      }
+      .sync-bar {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ONBOARDING SCREEN -->
+  <section id="screen-onboarding" class="screen active">
+    <div class="card">
+      <h1 class="logo-title">SyllabSync</h1>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">
+        Track your syllabus completion, visualize test scores, and compare your academic performance seamlessly.
+      </p>
+
+      <form id="form-onboarding" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="user-name" class="form-input" placeholder="e.g. Alex Johnson" required />
+        </div>
+        <div class="form-group">
+          <label>Roll Number</label>
+          <input type="text" id="user-roll" class="form-input" placeholder="e.g. 1024" required />
+        </div>
+        <div class="form-group">
+          <label>Select Your Class</label>
+          <div class="class-grid">
+            <div class="class-option" onclick="selectClass(this, 'Class 9')">Class 9</div>
+            <div class="class-option selected" onclick="selectClass(this, 'Class 10')">Class 10</div>
+            <div class="class-option" onclick="selectClass(this, 'Class 11')">Class 11</div>
+            <div class="class-option" onclick="selectClass(this, 'Class 12')">Class 12</div>
+          </div>
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Get Started</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. HOME / LANDING SCREEN -->
+  <section id="screen-home" class="screen">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 id="welcome-msg">Welcome Back!</h2>
+          <p style="color: var(--text-muted); font-size: 0.875rem;" id="user-details-subtitle"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self Note Section -->
+    <div class="card">
+      <h3 class="section-title">📌 My Academic Goal</h3>
+      <div id="goal-display" style="margin-bottom: 1rem;">No goal set yet. Write one below!</div>
+      
+      <div class="note-editor">
+        <div class="style-controls">
+          <button class="btn-icon" onclick="applyNoteStyle('bold')"><b>B</b></button>
+          <button class="btn-icon" onclick="applyNoteStyle('italic')"><i>I</i></button>
+          <button class="btn-icon" onclick="applyNoteStyle('underline')"><u>U</u></button>
+        </div>
+        <textarea id="goal-input" class="form-textarea" rows="2" placeholder="Write your targeted goal here..."></textarea>
+        <button class="btn" style="width: auto; align-self: flex-end;" onclick="saveGoal()">Save Goal</button>
+      </div>
+    </div>
+
+    <!-- Alert / Summary Dashboard -->
+    <h3 class="section-title">⚠️ Remaining Chapters Alert</h3>
+    <div id="remaining-chapters-grid" class="grid-2">
+      <!-- Dynamic rendering via JS -->
+    </div>
+
+    <!-- Backup, Restore & Delete Data -->
+    <div class="card">
+      <h3 class="section-title">🗄️ Data Management</h3>
+      <div class="sync-bar">
+        <button class="btn btn-secondary" onclick="exportData()">📥 Backup Data (.json)</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📤 Restore Data (.json)</button>
+        <button class="btn btn-danger" onclick="deleteAllData()">🗑️ Delete My Data</button>
+        <input type="file" id="importFile" style="display: none;" onchange="importData(event)" accept=".json" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. SUBJECTS SCREEN -->
+  <section id="screen-subjects" class="screen">
+    <h2 style="margin-bottom: 1rem;">Subject Manager & Tests</h2>
+
+    <!-- Dynamic Category & Chapter Injection -->
+    <div id="subjects-container"></div>
+  </section>
+
+  <!-- 4. INSIGHTS SCREEN -->
+  <section id="screen-insights" class="screen">
+    <h2>Performance Insights</h2>
+    <p style="color: var(--text-muted); margin-bottom: 1rem;">Real-time analytics and statistics.</p>
+
+    <!-- CGPA & Remarks -->
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Estimated CGPA</h3>
+        <div id="cgpa-box" class="cgpa-box">--</div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">Remarks & Evaluation</h3>
+        <div id="remarks-box" style="font-size: 1.1rem; line-height: 1.5;">Calculating...</div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Performance Distribution (Category Wise)</h3>
+        <div class="chart-container">
+          <canvas id="chartPie"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Best Scoring Subjects</h3>
+        <div class="chart-container">
+          <canvas id="chartBar"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Target vs Actual Marks</h3>
+        <div class="form-group">
+          <label>Set Global Targeted Score (%)</label>
+          <input type="number" id="target-input" class="form-input" value="85" onchange="renderCharts()" />
+        </div>
+        <div class="chart-container">
+          <canvas id="chartTarget"></canvas>
+        </div>
+      </div>
+
+      <!-- Advanced Statistical Analysis -->
+      <div class="card">
+        <h3 class="section-title">Completion Velocity vs Average Grade</h3>
+        <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.5rem;">
+          Correlation between percentage of syllabus completed and performance in tests.
+        </p>
+        <div class="chart-container">
+          <canvas id="chartScatter"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MEDIA / LEADERBOARD SCREEN -->
+  <section id="screen-media" class="screen">
+    <h2>Student Leaderboard & Media</h2>
+    <p style="color: var(--text-muted); margin-bottom: 1rem;">Compare performance with peers in your class.</p>
+
+    <div class="grid-2">
+      <div>
+        <h3 class="section-title">Registered Students List</h3>
+        <div id="students-list">
+          <!-- Dynamic Students -->
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Peer Feedback & Details</h3>
+        <div id="peer-details">
+          <p style="color: var(--text-muted);">Select a student from the list to inspect their feedback and test performance.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER NAVIGATION -->
+  <nav class="nav-footer" id="main-nav" style="display: none;">
+    <button class="nav-btn active" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      Home
+    </button>
+    <button class="nav-btn" onclick="switchTab('subjects')">
+      <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+      Subjects
+    </button>
+    <button class="nav-btn" onclick="switchTab('insights')">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+      Insights
+    </button>
+    <button class="nav-btn" onclick="switchTab('media')">
+      <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      Media
+    </button>
+  </nav>
+
+  <script>
+    /* ==========================================================
+       INITIAL DATA STRUCTURE & STORAGE SETUP
+    ========================================================== */
+    const DEFAULT_SUBJECTS = {
+      "Core Subjects": {
+        "Maths": [],
+        "Science": [],
+        "Social Science": []
+      },
+      "Literature": {
+        "Hindi": [],
+        "English": []
+      },
+      "Additional Subjects": {
+        "Sanskrit": [],
+        "AI/IT/DL": [],
+        "VE": []
+      }
+    };
+
+    // Dummy Peers Data for Media Tab
+    const SEED_PEERS = [];
+
+    let state = {
+      user: null,
+      selectedClass: 'Class 10',
+      chapters: {}, // { SubjectName: { ChapterName: true/false } }
+      tests: {},    // { SubjectName: [ { name, total, granted, pct, feedback } ] }
+      goal: { text: '', style: { bold: false, italic: false, underline: false } }
+    };
+
+    let charts = {}; // Holds Chart.js instances
+
+    /* ==========================================================
+       RESTRICTED WORDS FILTER (Abusive / Profane Language Guard)
+       - Add/remove words freely; matching is whole-word & case-insensitive.
+       - Applies to every free-text field in the app (name, roll, goal,
+         chapter name, test name, feedback).
+    ========================================================== */
+    const RESTRICTED_WORDS = [
+      "fuck", "fucking", "fucker", "motherfucker",
+      "shit", "bullshit", "bastard", "bitch", "bitches",
+      "asshole", "ass", "dick", "dickhead", "pussy", "cunt",
+      "slut", "whore", "douche", "douchebag", "twat",
+      "damn", "goddamn", "crap", "piss", "pissed",
+      "idiot", "stupid","shymlal","shymlal marandi", "moron", "dumbass", "retard", "retarded",
+      "loser", "ugly", "fatass", "screwyou", "suck", "sucks",
+      "bloody", "bugger", "wanker", "prick", "jerk", "freak"
+      // You can extend this list later — keep entries lowercase, no spaces.
+    ];
+
+    function containsRestrictedWord(text) {
+      if (!text) return null;
+      const normalized = text.toLowerCase();
+      for (const word of RESTRICTED_WORDS) {
+        const pattern = new RegExp(`\\b${word}\\b`, "i");
+        if (pattern.test(normalized)) return word;
+      }
+      return null;
+    }
+
+    function blockIfRestricted(text, fieldLabel) {
+      const match = containsRestrictedWord(text);
+      if (match) {
+        alert(`⚠️ "${fieldLabel}" contains a restricted word ("${match}"). Please remove it and try again.`);
+        return true;
+      }
+      return false;
+    }
+
+    /* ==========================================================
+       APP INITIALIZATION
+    ========================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalStorage();
+      if (state.user) {
+        showApp();
+      } else {
+        document.getElementById('screen-onboarding').classList.add('active');
+      }
+    });
+
+    function loadLocalStorage() {
+      const stored = localStorage.getItem('syllabsync_db');
+      if (stored) {
+        state = JSON.parse(stored);
+      } else {
+        // Init default chapters structure
+        for (let cat in DEFAULT_SUBJECTS) {
+          for (let sub in DEFAULT_SUBJECTS[cat]) {
+            state.chapters[sub] = {};
+            DEFAULT_SUBJECTS[cat][sub].forEach(ch => {
+              state.chapters[sub][ch] = false;
+            });
+            state.tests[sub] = [];
+          }
+        }
+        saveLocalStorage();
+      }
+    }
+
+    function saveLocalStorage() {
+      localStorage.setItem('syllabsync_db', JSON.stringify(state));
+    }
+
+    /* ==========================================================
+       BACKUP & RESTORE DATA (Multi-Device Support)
+    ========================================================== */
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `SyllabSync_Backup_${state.user?.name || 'User'}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    function importData(event) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const importedState = JSON.parse(e.target.result);
+          if (importedState.user && importedState.chapters) {
+            state = importedState;
+            saveLocalStorage();
+            alert("Data restored successfully!");
+            location.reload();
+          } else {
+            alert("Invalid backup file!");
+          }
+        } catch (err) {
+          alert("Failed to read backup file.");
+        }
+      };
+      reader.readAsText(event.target.files[0]);
+    }
+
+    function deleteAllData() {
+      const sure = confirm("This will permanently delete ALL your data (profile, chapters, tests, goal) from this device. This cannot be undone.\n\nAre you sure you want to continue?");
+      if (!sure) return;
+
+      const doubleCheck = confirm("Are you absolutely sure? Consider backing up your data first if you haven't already.");
+      if (!doubleCheck) return;
+
+      localStorage.removeItem('syllabsync_db');
+      alert("Your data has been deleted. The app will now restart.");
+      location.reload();
+    }
+
+    /* ==========================================================
+       AUTHENTICATION & ONBOARDING
+    ========================================================== */
+    function selectClass(element, className) {
+      document.querySelectorAll('.class-option').forEach(el => el.classList.remove('selected'));
+      element.classList.add('selected');
+      state.selectedClass = className;
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('user-name').value;
+      const roll = document.getElementById('user-roll').value;
+
+      if (blockIfRestricted(name, "Full Name")) return;
+      if (blockIfRestricted(roll, "Roll Number")) return;
+
+      state.user = { name, roll, class: state.selectedClass };
+      saveLocalStorage();
+      showApp();
+    }
+
+    function showApp() {
+      document.getElementById('screen-onboarding').classList.remove('active');
+      document.getElementById('main-nav').style.display = 'flex';
+      
+      document.getElementById('welcome-msg').innerText = `Welcome Back, ${state.user.name}!`;
+      document.getElementById('user-details-subtitle').innerText = `Class: ${state.user.class} | Roll No: ${state.user.roll}`;
+
+      renderGoal();
+      renderSubjectsView();
+      switchTab('home');
+    }
+
+    /* ==========================================================
+       NAVIGATION & TAB SWITCHING
+    ========================================================== */
+    function switchTab(tabId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+      const targetScreen = document.getElementById(`screen-${tabId}`);
+      if (targetScreen) targetScreen.classList.add('active');
+
+      const activeIdx = ['home', 'subjects', 'insights', 'media'].indexOf(tabId);
+      if (activeIdx > -1) {
+        document.querySelectorAll('.nav-btn')[activeIdx].classList.add('active');
+      }
+
+      if (tabId === 'home') renderHomeDashboard();
+      if (tabId === 'insights') renderCharts();
+      if (tabId === 'media') renderMediaTab();
+    }
+
+    /* ==========================================================
+       SELF NOTE / GOAL LOGIC
+    ========================================================== */
+    function applyNoteStyle(type) {
+      state.goal.style[type] = !state.goal.style[type];
+      renderGoal();
+      saveLocalStorage();
+    }
+
+    function saveGoal() {
+      const val = document.getElementById('goal-input').value;
+      if (blockIfRestricted(val, "Goal")) return;
+      state.goal.text = val;
+      renderGoal();
+      saveLocalStorage();
+    }
+
+    function renderGoal() {
+      const display = document.getElementById('goal-display');
+      display.innerText = state.goal.text || "No goal set yet. Write one below!";
+      display.style.fontWeight = state.goal.style.bold ? 'bold' : 'normal';
+      display.style.fontStyle = state.goal.style.italic ? 'italic' : 'normal';
+      display.style.textDecoration = state.goal.style.underline ? 'underline' : 'none';
+    }
+
+    /* ==========================================================
+       SUBJECTS & CHAPTER MANAGEMENT
+    ========================================================== */
+    function renderSubjectsView() {
+      const container = document.getElementById('subjects-container');
+      container.innerHTML = '';
+
+      for (let category in DEFAULT_SUBJECTS) {
+        const catElem = document.createElement('div');
+        catElem.className = 'subject-category';
+        catElem.innerHTML = `<div class="category-title">${category}</div>`;
+
+        for (let subject in DEFAULT_SUBJECTS[category]) {
+          const subCard = document.createElement('div');
+          subCard.className = 'subject-card';
+
+          if (!state.chapters[subject]) {
+            state.chapters[subject] = {};
+          }
+
+          const chaps = state.chapters[subject];
+          const totalChaps = Object.keys(chaps).length;
+          const completedChaps = Object.values(chaps).filter(Boolean).length;
+          const completionPct = totalChaps ? Math.round((completedChaps / totalChaps) * 100) : 0;
+
+          const tests = state.tests[subject] || [];
+          let avgTestPct = 0;
+          if (tests.length > 0) {
+            const sum = tests.reduce((acc, curr) => acc + curr.pct, 0);
+            avgTestPct = Math.round(sum / tests.length);
+          }
+
+          let badgeClass = getBadgeClass(avgTestPct);
+
+          subCard.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>${subject}</h3>
+              <span class="badge ${badgeClass}">${avgTestPct}% Avg Score</span>
+            </div>
+            <p style="font-size:0.8rem; color: var(--text-muted); margin-top:4px;">
+              Syllabus Completed: ${completionPct}% (${completedChaps}/${totalChaps} Chapters)
+            </p>
+
+            <!-- Chapters Chip List -->
+            <div class="chapter-list">
+              ${Object.keys(chaps).map(ch => `
+                <div class="chapter-chip">
+                  <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                    <input type="checkbox" ${chaps[ch] ? 'checked' : ''} onchange="toggleChapter('${subject}', '${ch.replace(/'/g, "\\'")}', this.checked)">
+                    ${ch}
+                  </label>
+                  <button class="btn-del-chip" onclick="deleteChapter('${subject}', '${ch.replace(/'/g, "\\'")}')" title="Delete chapter">&times;</button>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+              <button class="btn btn-secondary" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="addChapterPrompt('${subject}')">+ Add Chapter</button>
+              <button class="btn" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="addTestModal('${subject}')">+ Log Test Result</button>
+            </div>
+            
+            <!-- Tests Table -->
+            ${tests.length > 0 ? `
+              <table class="test-table">
+                <thead>
+                  <tr>
+                    <th>Test</th>
+                    <th>Score</th>
+                    <th>%</th>
+                    <th>Feedback</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tests.map(t => `
+                    <tr>
+                      <td>${t.name}</td>
+                      <td>${t.granted}/${t.total}</td>
+                      <td><span class="badge ${getBadgeClass(t.pct)}">${t.pct}%</span></td>
+                      <td>${t.feedback || '-'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : '<p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">No tests recorded yet.</p>'}
+          `;
+          catElem.appendChild(subCard);
+        }
+        container.appendChild(catElem);
+      }
+    }
+
+    function toggleChapter(subject, chapter, isChecked) {
+      state.chapters[subject][chapter] = isChecked;
+      saveLocalStorage();
+      renderSubjectsView();
+    }
+
+    function addChapterPrompt(subject) {
+      const chapterName = prompt(`Enter new chapter name for ${subject}:`);
+      if (!chapterName || !chapterName.trim()) return;
+      if (blockIfRestricted(chapterName, "Chapter Name")) return;
+
+      const cleanName = chapterName.trim();
+      if (!state.chapters[subject]) state.chapters[subject] = {};
+
+      if (state.chapters[subject][cleanName] !== undefined) {
+        alert("This chapter already exists!");
+        return;
+      }
+
+      state.chapters[subject][cleanName] = false;
+      saveLocalStorage();
+      renderSubjectsView();
+    }
+
+    function deleteChapter(subject, chapter) {
+      if (confirm(`Delete chapter "${chapter}" from ${subject}?`)) {
+        delete state.chapters[subject][chapter];
+        saveLocalStorage();
+        renderSubjectsView();
+      }
+    }
+
+    function addTestModal(subject) {
+      const testName = prompt(`Enter Test/Quiz Name for ${subject}:`);
+      if (!testName) return;
+      if (blockIfRestricted(testName, "Test/Quiz Name")) return;
+
+      const granted = parseFloat(prompt("Enter Granted Marks:") || "0");
+      const total = parseFloat(prompt("Enter Total Marks:") || "100");
+      const feedback = prompt("Enter Personal Feedback / Remarks:");
+      if (blockIfRestricted(feedback, "Feedback/Remarks")) return;
+
+      const pct = Math.round((granted / total) * 100);
+
+      if (!state.tests[subject]) state.tests[subject] = [];
+      state.tests[subject].push({ name: testName, granted, total, pct, feedback });
+
+      saveLocalStorage();
+      renderSubjectsView();
+    }
+
+    function getBadgeClass(pct) {
+      if (pct >= 85) return 'badge-green';
+      if (pct >= 70) return 'badge-yellow';
+      if (pct >= 50) return 'badge-orange';
+      return 'badge-red';
+    }
+
+    /* ==========================================================
+       HOME DASHBOARD ALERTS
+    ========================================================== */
+    function renderHomeDashboard() {
+      const container = document.getElementById('remaining-chapters-grid');
+      container.innerHTML = '';
+
+      let hasAny = false;
+
+      for (let subject in state.chapters) {
+        const chaps = state.chapters[subject];
+        const total = Object.keys(chaps).length;
+        if (total === 0) continue; // skip subjects with no chapters added yet
+
+        hasAny = true;
+        const remaining = Object.values(chaps).filter(val => !val).length;
+        const remainingPct = Math.round((remaining / total) * 100);
+
+        let badgeClass = 'badge-green';
+        if (remainingPct > 60) badgeClass = 'badge-red';
+        else if (remainingPct > 30) badgeClass = 'badge-orange';
+        else if (remainingPct > 0) badgeClass = 'badge-yellow';
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.marginBottom = '0';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>${subject}</h4>
+            <span class="badge ${badgeClass}">${remaining} Left</span>
+          </div>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.5rem;">
+            ${total - remaining} of ${total} chapters done.
+          </p>
+        `;
+        container.appendChild(card);
+      }
+
+      if (!hasAny) {
+        container.innerHTML = `
+          <p style="color:var(--text-muted); font-size:0.9rem; padding:0.5rem 0;">
+            No chapters added yet. Go to <b>Subjects</b> and add your chapters to track progress here.
+          </p>`;
+      }
+    }
+
+    /* ==========================================================
+       INSIGHTS & CHARTS.JS INTEGRATION
+    ========================================================== */
+    function calculateSubjectAverage(subject) {
+      const tests = state.tests[subject] || [];
+      if (tests.length === 0) return 0;
+      return Math.round(tests.reduce((acc, t) => acc + t.pct, 0) / tests.length);
+    }
+
+    function calculateOverallCGPA() {
+      let subjects = Object.keys(state.chapters);
+      let totalScore = 0;
+      let count = 0;
+
+      subjects.forEach(sub => {
+        const avg = calculateSubjectAverage(sub);
+        if (avg > 0) {
+          totalScore += avg;
+          count++;
+        }
+      });
+
+      if (count === 0) return 0;
+      const avgPct = totalScore / count;
+      return (avgPct / 9.5).toFixed(1);
+    }
+
+    function renderCharts() {
+      const cgpa = calculateOverallCGPA();
+      const cgpaBox = document.getElementById('cgpa-box');
+      cgpaBox.innerText = cgpa > 0 ? `${cgpa} / 10` : 'N/A';
+      
+      let badgeColor = 'var(--status-green)';
+      let remark = 'Excellent performance! Keep up the hard work.';
+      if (cgpa < 6) { badgeColor = 'var(--status-red)'; remark = 'Critical Attention Needed! Focus on fundamental concepts.'; }
+      else if (cgpa < 7.5) { badgeColor = 'var(--status-orange)'; remark = 'Satisfactory performance. Aim for higher test consistency.'; }
+      else if (cgpa < 9.0) { badgeColor = 'var(--status-yellow)'; remark = 'Very Good effort! Minor improvements can fetch an A+ grade.'; }
+
+      cgpaBox.style.background = badgeColor;
+      cgpaBox.style.color = '#fff';
+      document.getElementById('remarks-box').innerText = remark;
+
+      Object.values(charts).forEach(chart => chart.destroy());
+
+      const primaryColor = '#6366f1';
+      const secondaryColor = '#c084fc';
+
+      // 1. Pie Chart
+      const catAverages = [];
+      const catLabels = Object.keys(DEFAULT_SUBJECTS);
+      
+      catLabels.forEach(cat => {
+        let catSum = 0, count = 0;
+        for (let sub in DEFAULT_SUBJECTS[cat]) {
+          catSum += calculateSubjectAverage(sub);
+          count++;
+        }
+        catAverages.push(Math.round(catSum / count));
+      });
+
+      charts.pie = new Chart(document.getElementById('chartPie'), {
+        type: 'pie',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            data: catAverages,
+            backgroundColor: ['#6366f1', '#f97316', '#22c55e']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 2. Bar Chart
+      const subjects = Object.keys(state.chapters);
+      const subScores = subjects.map(s => calculateSubjectAverage(s));
+
+      charts.bar = new Chart(document.getElementById('chartBar'), {
+        type: 'bar',
+        data: {
+          labels: subjects,
+          datasets: [{
+            label: 'Avg Score (%)',
+            data: subScores,
+            backgroundColor: primaryColor,
+            borderRadius: 8
+          }]
+        },
+        options: { 
+          responsive: true, 
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } }
+        }
+      });
+
+      // 3. Target vs Actual Score (Line Chart)
+      const targetVal = parseFloat(document.getElementById('target-input').value) || 85;
+      const targetArray = new Array(subjects.length).fill(targetVal);
+
+      charts.target = new Chart(document.getElementById('chartTarget'), {
+        type: 'line',
+        data: {
+          labels: subjects,
+          datasets: [
+            { label: 'Target Score', data: targetArray, borderColor: '#ef4444', borderDash: [5, 5] },
+            { label: 'Actual Score', data: subScores, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)', fill: true }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 4. Scatter Plot: Completion Velocity vs Grade
+      const scatterData = subjects.map(sub => {
+        const chaps = state.chapters[sub] || {};
+        const total = Object.keys(chaps).length;
+        const done = Object.values(chaps).filter(Boolean).length;
+        const completionPct = total ? Math.round((done / total) * 100) : 0;
+        return { x: completionPct, y: calculateSubjectAverage(sub) };
+      });
+
+      charts.scatter = new Chart(document.getElementById('chartScatter'), {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Subjects (Syllabus % vs Grade %)',
+            data: scatterData,
+            backgroundColor: secondaryColor
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { title: { display: true, text: 'Syllabus Completion (%)' }, min: 0, max: 100 },
+            y: { title: { display: true, text: 'Average Score (%)' }, min: 0, max: 100 }
+          }
+        }
+      });
+    }
+
+    /* ==========================================================
+       MEDIA & LEADERBOARD TAB
+    ========================================================== */
+    function renderMediaTab() {
+      const container = document.getElementById('students-list');
+      container.innerHTML = '';
+
+      const currentUserCGPA = calculateOverallCGPA();
+      const allStudents = [
+        { name: `${state.user.name} (You)`, class: state.user.class, roll: state.user.roll, cgpa: parseFloat(currentUserCGPA) || 0, feedback: state.goal.text || "Working towards overall academic excellence!" },
+        ...SEED_PEERS
+      ].sort((a, b) => b.cgpa - a.cgpa);
+
+      allStudents.forEach((st, idx) => {
+        const item = document.createElement('div');
+        item.className = 'student-item';
+        item.onclick = () => showPeerDetails(st);
+        item.innerHTML = `
+          <div>
+            <strong>#${idx + 1} ${st.name}</strong>
+            <div style="font-size:0.75rem; color: var(--text-muted);">${st.class} | Roll: ${st.roll}</div>
+          </div>
+          <div class="badge badge-green" style="font-size:0.9rem;">CGPA: ${st.cgpa}</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function showPeerDetails(student) {
+      const detailsContainer = document.getElementById('peer-details');
+      detailsContainer.innerHTML = `
+        <h3 style="color:var(--accent-primary);">${student.name}</h3>
+        <p style="margin: 0.5rem 0;"><strong>Class Rank:</strong> Verified</p>
+        <p style="margin: 0.5rem 0;"><strong>CGPA:</strong> ${student.cgpa} / 10</p>
+        <div style="background: var(--bg-main); padding: 1rem; border-radius: 8px; margin-top: 1rem; border-left: 3px solid var(--accent-primary);">
+          <strong>Student Goal & Feedback:</strong>
+          <p style="margin-top:0.4rem; font-style: italic;">"${student.feedback}"</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
